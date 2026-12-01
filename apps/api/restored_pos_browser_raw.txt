@@ -1,0 +1,55 @@
+Created At: 2026-11-17T11:38:10+05:30
+Completed At: 2026-11-17T11:38:10+05:30
+Created At: 2026-11-17T11:38:10+05:30
+Completed At: 2026-11-17T11:38:10+05:30
+Showing lines 1-50 of 132
+1: # Hair Avenue — Verified Implementation Progress
+2: 
+3: **Initial status: NOT STARTED.** This starter pack contains no application code. Update statuses only after inspecting actual commits and running checks.
+4: 
+5: Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE_VERIFIED`.
+6: 
+7: | Task | Status | Commit / Evidence | Tests | Notes |
+8: |---|---|---|---|---|
+9: | Foundation | DONE_VERIFIED | Clean builds, multi-file Prisma 6, OpenAPI, Orval | Vitest (2/2), Jest Unit (2/2), Jest E2E (1/1), Playwright (1/1) | `tasks/001-project-foundation.md` |
+10: | Auth and roles | DONE_VERIFIED | Dynamic RBAC, backend password change barrier, inactive role cutoff, Argon2id, token rotation | Vitest (13/13), Jest Unit (36/36), Jest E2E (20/20), Playwright (2/2) | `tasks/002-auth-roles.md`, `docs/modules/auth.md`, `docs/reviews/TASK_002B_DYNAMIC_RBAC_REPORT.md` |
+11: | Employees | DONE_VERIFIED | Central Employee Master, Hairdresser as dynamic designation, 1-to-1 UserAccount link, career history, section assignments | Vitest (18/18), Jest Unit (54/54), Jest E2E (35/35), Playwright (3/3) | `tasks/003-employees.md`, `docs/modules/employees.md`, `docs/reviews/TASK_003_EMPLOYEES_IMPLEMENTATION_REPORT.md` |
+12: | Sections, categories, services | DONE_VERIFIED | Canonical sections (Gents, Ladies, Weddings, Retail), section-scoped categories, decimal prices with audit, normalized section assignments, hairdresser capability flag | Vitest (24/24), Jest Unit (73/73), Jest E2E (15/15 + 15/15 regression), Playwright (4/4) | `tasks/004-sections-services.md`, `docs/modules/services.md`, `docs/reviews/TASK_004_SECTIONS_SERVICES_IMPLEMENTATION_REPORT.md` |
+13: | Customers | DONE_VERIFIED | Centralized single customer master, atomic sequence code gen (`CUST-00001`), Sri Lankan & E.164 phone normalization, duplicate block vs family sharing, field-level change history diffs | Vitest (29/29), Jest Unit (86/86), Jest E2E (63/63), Playwright (5/5) | `tasks/005-customers.md`, `docs/modules/customers.md`, `docs/reviews/TASK_005_CUSTOMERS_IMPLEMENTATION_REPORT.md` |
+14: | Appointments | DONE_VERIFIED | Concurrency-safe advisory-locked scheduling engine, multi-service sequencing, sequence code `APT-00001`, back-to-back allowance, audit diffs, Day/Week calendar & table views | Vitest (33/33), Jest Unit (102/102), Jest E2E (75/75), Playwright (6/6) | `tasks/006-appointments.md`, `docs/modules/appointments.md`, `docs/reviews/TASK_006_APPOINTMENTS_IMPLEMENTATION_REPORT.md` |
+15: | Banking + card mappings | DONE_VERIFIED | Bank Account Master, Card Terminal Master, Section Tender Assignments, Retail Parent Routing Engine, masked account numbers, Dynamic RBAC | Vitest (38/38), Jest Unit (136/136), Jest E2E (100/100), Playwright (7/7) | `tasks/007-banking-terminals.md`, `docs/modules/banking-payment-configuration.md`, `docs/reviews/TASK_007_BANKING_CONFIGURATION_REPORT.md` |
+16: | Cash drawer | DONE_VERIFIED | Singleton MAIN drawer, partial unique active session index, atomic sequences, manual float, cashier ownership & manager override, append-only movements, live variance reconciliation | Vitest (45/45), Jest Unit (157/157), Jest E2E (120/120), Playwright (8/8) | `tasks/008-cash-drawer.md`, `docs/modules/cash-drawer.md`, `docs/reviews/TASK_008_CASH_DRAWER_IMPLEMENTATION_REPORT.md` |
+17: | POS + service billing (009A) | DONE_VERIFIED | Single physical counter, sequence INV-00001, immutable line snapshots, performing hairdresser attribution & eligibility, decimal arithmetic, walk-in & existing customer, DRAFT to ISSUED lifecycle, appointment conversion, retail lock | Vitest (52/52), Jest Unit (172/172), Jest E2E (141/141), Playwright (9/9) | `tasks/009-pos-cart.md`, `docs/modules/pos-invoicing.md`, `docs/reviews/TASK_009A_POS_INVOICING_IMPLEMENTATION_REPORT.md` |
+18: | POS multi-tender payments (009B) | DONE_VERIFIED | Cash & Card multi-tender settlement, active drawer CASH_IN posting, section card terminal routing, change calculation, REC-00001 sequence receipts, mixed-section block banner (TBD-004), void protection | Vitest (60/60), Jest Unit (184/184), Jest E2E (153/153), Playwright (10/10) | `tasks/009b-payments.md`, `docs/modules/payments.md`, `docs/reviews/TASK_009B_PAYMENTS_IMPLEMENTATION_REPORT.md` |
+19: | Bank transfer approvals (009C) | DONE_VERIFIED | Pending-first bank transfers, zero cash drawer impact, strict maker-checker separation, private Argon2id Manager PIN with lockout, portal verification attestation, duplicate reference guard, private slip evidence storage, sequential receipts | Vitest (67/67), Jest Unit (217/217), Jest E2E (179/179), Playwright (11/11) | `tasks/009c-bank-transfers.md`, `docs/modules/bank-transfer-approvals.md`, `docs/reviews/TASK_009C_BANK_TRANSFER_APPROVAL_REPORT.md` |
+20: | Retail Inventory & Stock (010) | DONE_VERIFIED | SKU-level quantity inventory, ProductCategory master, normalized SKU & barcode lookup, one-time opening stock lock, append-only MOV-XXXXX ledger, ADJ-XXXXX manual adjustments & physical count reconciliation, negative stock protection, TBD-011 valuation disclaimer | Vitest (74/74), Jest Unit (238/238), Jest E2E (197/197), Playwright (12/12) | `tasks/010-retail-inventory.md`, `docs/modules/retail-inventory.md`, `docs/reviews/TASK_010_RETAIL_INVENTORY_IMPLEMENTATION_REPORT.md` |
+21: | Supplier Purchasing + GRN | NOT_STARTED | — | — | Add task brief |
+22: | Expenses | NOT_STARTED | — | — | Add task brief |
+23: | Reports | NOT_STARTED | — | — | Add task brief |
+24: | Payroll (future) | NOT_STARTED | — | — | Add task brief |
+25: | Customer-Facing POS Phone Display | DONE_VERIFIED | REST identify/register + SSE cashier stream, self-registration on display | Jest (customer-display.service.spec 8/8), Vitest (customer-display, customerDisplaySse, phoneValidation) | `docs/modules/customer-display.md` |
+26: 
+27: ## Latest session notes
+28: - Date: 2026-11-17
+29: - Task: Simplify customer display to supermarket-style SSE workflow
+30: - Status: DONE_VERIFIED
+31: - Implemented: Device-paired identify/register REST APIs, customer self-registration (name + DOB + consent) on display, cashier SSE stream with pending event replay/expiry, removed polling/heartbeats/cashier-availability UI.
+32: - Migration: `20261117120000_customer_display_sse_events`
+33: - Validation: API service spec, web Vitest, API + web build (see below)
+34: 
+35: ## Latest session notes
+36: - Date: 2026-11-09
+37: - Task: POS UI Redesign Matching Reference Layout with Salon Gold/Cream System Theme
+38: - Status: DONE_VERIFIED
+39: - Implemented and verified:
+40:   - **Top Navigation & Status Bar**:
+41:     - Salon branch selector (`Hair Avenue Salon - Colombo Main`) with dropdown styling.
+42:     - `Draft history` shortcut button with clock/history icon linking directly to `/invoices`.
+43:     - Live Date & Time pill (`Mon, Nov 9 • 2:45 PM`) auto-updating.
+44:     - Cashier/Admin profile pill displaying initials avatar, user name, and role.
+45:   - **Customer Attribution Bar**:
+46:     - Pill selector: `CUSTOMER: [ Walk-in Client ] [ Existing / New ]`.
+47:     - Walk-in mode shows anonymous billing badge; Existing/New renders customer search with inline customer registration dialog.
+48:   - **Catalog Browser (`POSCatalogBrowser.tsx`)**:
+49:     - Search bar with attached gold badge `[ Services {count} ]` and search input.
+50:     - Clean category filter pills (`All`, and section-scoped service categories).

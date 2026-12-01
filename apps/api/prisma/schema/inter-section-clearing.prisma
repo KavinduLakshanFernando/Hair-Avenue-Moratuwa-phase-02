@@ -1,0 +1,27 @@
+enum InterSectionClearingStatus {
+  OPEN
+  REVERSED
+}
+
+/// Internal amount collected on behalf of another section (Gents/Ladies combined POS).
+model InterSectionPaymentClearing {
+  id                   String                       @id @default(uuid())
+  invoiceId            String                       @map("invoice_id")
+  paymentId            String                       @map("payment_id")
+  receivingSectionId   String                       @map("receiving_section_id")
+  beneficiarySectionId String                       @map("beneficiary_section_id")
+  amount               Decimal                      @db.Decimal(12, 2)
+  status               InterSectionClearingStatus   @default(OPEN)
+  createdAt            DateTime                     @default(now()) @map("created_at")
+
+  invoice            Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  payment            Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  receivingSection   Section  @relation("ClearingReceivingSection", fields: [receivingSectionId], references: [id], onDelete: Restrict)
+  beneficiarySection Section  @relation("ClearingBeneficiarySection", fields: [beneficiarySectionId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([paymentId])
+  @@index([beneficiarySectionId])
+  @@index([receivingSectionId])
+  @@map("inter_section_payment_clearings")
+}

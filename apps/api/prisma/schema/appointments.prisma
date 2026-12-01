@@ -1,0 +1,91 @@
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  CHECKED_IN
+  IN_SERVICE
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentChangeType {
+  CREATED
+  RESCHEDULED
+  STATUS_CHANGED
+  DETAILS_UPDATED
+  CANCELLED
+}
+
+model Appointment {
+  id                   String            @id @default(uuid())
+  appointmentNumber    String            @unique @map("appointment_number")
+  customerId           String            @map("customer_id")
+  sectionId            String            @map("section_id")
+  appointmentDate      DateTime          @map("appointment_date") @db.Date
+  startTime            DateTime          @map("start_time") @db.Timestamptz
+  endTime              DateTime          @map("end_time") @db.Timestamptz
+  totalDurationMinutes Int               @map("total_duration_minutes")
+  status               AppointmentStatus @default(BOOKED)
+  notes                String?
+  cancellationReason   String?           @map("cancellation_reason")
+  createdById          String?           @map("created_by_id")
+  updatedById          String?           @map("updated_by_id")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  customer Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  section  Section              @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  services AppointmentService[]
+  history  AppointmentHistory[]
+  invoices Invoice[]
+
+  @@index([customerId])
+  @@index([sectionId])
+  @@index([status])
+  @@index([startTime, endTime])
+  @@index([appointmentDate])
+  @@map("appointments")
+}
+
+model AppointmentService {
+  id              String   @id @default(uuid())
+  appointmentId   String   @map("appointment_id")
+  serviceId       String   @map("service_id")
+  performerId     String   @map("performer_id")
+  price           Decimal  @db.Decimal(12, 2)
+  durationMinutes Int      @map("duration_minutes")
+  startTime       DateTime @map("start_time") @db.Timestamptz
+  endTime         DateTime @map("end_time") @db.Timestamptz
+  sequenceOrder   Int      @default(1) @map("sequence_order")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  performer   Employee    @relation(fields: [performerId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@index([performerId])
+  @@index([performerId, startTime, endTime])
+  @@map("appointment_services")
+}
+
+model AppointmentHistory {
+  id            String                @id @default(uuid())
+  appointmentId String                @map("appointment_id")
+  changeType    AppointmentChangeType @map("change_type")
+  diff          Json?
+  reason        String?
+  actionSummary String                @map("action_summary")
+  changedById   String?               @map("changed_by_id")
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([createdAt])
+  @@map("appointment_history")
+}
+

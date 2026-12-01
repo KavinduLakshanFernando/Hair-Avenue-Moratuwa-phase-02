@@ -1,0 +1,147 @@
+﻿diff --git a/apps/web/test/pos.test.tsx b/apps/web/test/pos.test.tsx
+index 93de908..0a53361 100644
+--- a/apps/web/test/pos.test.tsx
++++ b/apps/web/test/pos.test.tsx
+@@ -10,9 +10,13 @@ import * as AuthContextModule from '@/features/auth/context/AuthContext';
+ import * as usePermissionModule from '@/features/access-control/hooks/usePermission';
+ import { customAxiosInstance } from '@/lib/axios';
+ 
+-// Mock customAxiosInstance
+ vi.mock('@/lib/axios', () => ({
+   customAxiosInstance: vi.fn(),
++  API_BASE_URL: 'http://localhost:4000',
++}));
++
++vi.mock('@/features/customer-display/services/customerDisplaySse', () => ({
++  connectCustomerDisplaySse: vi.fn(),
+ }));
+ 
+ const mockCashierUser = {
+@@ -245,7 +249,7 @@ describe('POS & Billing Feature Unit & Component Tests', () => {
+       const onAddService = vi.fn();
+ 
+       renderWithProviders(
+-        <POSCatalogBrowser onAddService={onAddService} />,
++        <POSCatalogBrowser sectionCode="GENTS" onAddService={onAddService} />,
+       );
+ 
+       // Verify service catalog items rendered
+@@ -277,17 +281,9 @@ describe('POS & Billing Feature Unit & Component Tests', () => {
+       });
+ 
+       renderWithProviders(
+-        <POSCatalogBrowser onAddService={vi.fn()} />,
++        <POSCatalogBrowser sectionCode="RETAIL" onAddService={vi.fn()} />,
+       );
+ 
+-      // Wait for sections to load
+-      await waitFor(() => {
+-        expect(screen.getByRole('button', { name: /Retail & Merchandise/i })).toBeInTheDocument();
+-      });
+-
+-      // Click Retail tab
+-      fireEvent.click(screen.getByRole('button', { name: /Retail & Merchandise/i }));
+-
+       await waitFor(() => {
+         expect(screen.getByText('Retail Sales Disabled')).toBeInTheDocument();
+       });
+@@ -466,12 +462,12 @@ describe('POS & Billing Feature Unit & Component Tests', () => {
+ 
+       await waitFor(() => {
+         expect(
+-          screen.getByText('Please assign a performing stylist to all service lines'),
++          screen.getByText(/Assign a stylist to every service before payment/i),
+         ).toBeInTheDocument();
+       });
+ 
+-      const issueBtn = screen.getByRole('button', { name: /Issue Invoice/i });
+-      expect(issueBtn).toBeDisabled();
++      const payBtn = screen.getByRole('button', { name: 'Pay Now' });
++      expect(payBtn).toBeDisabled();
+     });
+   });
+ 
+@@ -555,4 +551,83 @@ describe('POS & Billing Feature Unit & Component Tests', () => {
+       expect(screen.getByText('LKR 3,700.00')).toBeInTheDocument();
+     });
+   });
++
++  describe('5. BUG-14 Regression: POS Checkout Panel Responsiveness & Scrolling', () => {
++    it('should maintain scrollable container for cart items and payment options without clipping action buttons', async () => {
++      vi.mocked(customAxiosInstance).mockImplementation((config: any) => {
++        if (config.url?.includes('/employees')) {
++          return Promise.resolve(mockEmployees);
++        }
++        if (config.url?.includes('/card-terminals') || config.url?.includes('/bank-accounts')) {
++          return Promise.resolve([]);
++        }
++        return Promise.resolve([]);
++      });
++
++      const sampleCartLines: CartLineItem[] = [
++        {
++          id: 'line-1',
++          serviceId: 'srv-1',
++          serviceCode: 'GENT-HC',
++          serviceName: 'Executive Haircut',
++          sectionId: 'sec-gents',
++          sectionCode: 'GENTS',
++          sectionName: 'Gents Saloon',
++          unitPrice: 2500,
++          quantity: 1,
++          performerId: 'emp-1',
++          performerName: 'Kamal Silva',
++        },
++        {
++          id: 'line-2',
++          serviceId: 'srv-2',
++          serviceCode: 'GENT-BT',
++          serviceName: 'Beard Trim & Shape',
++          sectionId: 'sec-gents',
++          sectionCode: 'GENTS',
++          sectionName: 'Gents Saloon',
++          unitPrice: 1200,
++          quantity: 1,
++          performerId: 'emp-1',
++          performerName: 'Kamal Silva',
++        },
++      ];
++
++      renderWithProviders(
++        <POSCart
++          lines={sampleCartLines}
++          selectedCustomer={null}
++          isWalkIn={true}
++          onSelectCustomer={vi.fn()}
++          onSetWalkIn={vi.fn()}
++          onUpdateQuantity={vi.fn()}
++          onUpdatePerformer={vi.fn()}
++          onRemoveLine={vi.fn()}
++          onClearCart={vi.fn()}
++          onSaveDraft={vi.fn()}
++          onIssueInvoice={vi.fn()}
++          isSavingDraft={false}
++          isIssuing={false}
++        />,
++      );
++
++      // Verify cart items and performers render properly
++      expect(screen.getByText('Executive Haircut')).toBeInTheDocument();
++      expect(screen.getByText('Beard Trim & Shape')).toBeInTheDocument();
++
++      expect(screen.getByRole('button', { name: 'Pay Now' })).toBeInTheDocument();
++      expect(screen.getByRole('button', { name: /Draft/i })).toBeInTheDocument();
++
++      fireEvent.click(screen.getByRole('button', { name: 'Pay Now' }));
++
++      await waitFor(() => {
++        expect(screen.getByText(/Checkout & Payment Settlement/i)).toBeInTheDocument();
++      });
++      expect(screen.getByRole('button', { name: 'Cash' })).toBeInTheDocument();
++      expect(screen.getByRole('button', { name: 'Card' })).toBeInTheDocument();
++      expect(screen.getByRole('button', { name: 'Mixed' })).toBeInTheDocument();
++      expect(screen.getByRole('button', { name: 'Bank Transfer' })).toBeInTheDocument();
++      expect(screen.getByRole('button', { name: /Confirm & Settle/i })).toBeInTheDocument();
++    });
++  });
+ });

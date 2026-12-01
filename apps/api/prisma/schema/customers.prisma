@@ -1,0 +1,46 @@
+model Customer {
+  id                     String    @id @default(uuid())
+  customerCode           String    @unique @map("customer_code")
+  fullName               String    @map("full_name")
+  mobileNumber           String    @map("mobile_number")
+  normalizedMobileNumber String    @map("normalized_mobile_number")
+  email                  String?
+  address                String?
+  gender                 String?
+  birthDate              DateTime? @map("birth_date")
+  notes                  String?
+  isActive               Boolean   @default(true) @map("is_active")
+  createdById            String?   @map("created_by_id")
+  updatedById            String?   @map("updated_by_id")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  history      CustomerHistory[]
+  appointments Appointment[]
+  invoices     Invoice[]
+  purchasedVouchers Voucher[] @relation("VoucherPurchaser")
+  receivedVouchers  Voucher[] @relation("VoucherRecipient")
+  voucherRedemptions VoucherRedemption[] @relation("VoucherRedemptionCustomer")
+
+  @@index([normalizedMobileNumber])
+  @@index([fullName])
+  @@index([customerCode])
+  @@index([isActive])
+  @@map("customers")
+}
+
+model CustomerHistory {
+  id            String   @id @default(uuid())
+  customerId    String   @map("customer_id")
+  changedById   String?  @map("changed_by_id")
+  action        String
+  changeSummary String   @map("change_summary")
+  diff          Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_history")
+}
+

@@ -1,0 +1,88 @@
+enum OpeningStockEntryStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum RetailStockMigrationStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+model OpeningStockEntry {
+  id               String                  @id @default(uuid())
+  entryNumber      String                  @unique @map("entry_number")
+  productId        String                  @map("product_id")
+  inventoryType    InventoryType           @default(RETAIL) @map("inventory_type")
+  status           OpeningStockEntryStatus @default(DRAFT)
+  quantity         Int
+  unitCost         Decimal?                @db.Decimal(12, 2) @map("unit_cost")
+  batchCode        String?                 @map("batch_code")
+  expiryDate       DateTime?               @map("expiry_date") @db.Date
+  branchId         String                  @default("MAIN") @map("branch_id")
+  openingDate      DateTime                @default(now()) @map("opening_date") @db.Date
+  notes            String?
+  idempotencyKey   String?                 @unique @map("idempotency_key")
+  movementId       String?                 @unique @map("movement_id")
+  createdById      String                  @map("created_by_id")
+  confirmedById    String?                 @map("confirmed_by_id")
+  confirmedAt      DateTime?               @map("confirmed_at")
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+
+  product       Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdBy     UserAccount          @relation("OpeningStockCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy   UserAccount?         @relation("OpeningStockConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  movement      InventoryMovement?   @relation(fields: [movementId], references: [id], onDelete: SetNull)
+  units         RetailInventoryUnit[]
+
+  @@index([productId, inventoryType, status])
+  @@index([productId, status])
+  @@index([status, createdAt])
+  @@map("opening_stock_entries")
+}
+
+model RetailStockMigrationBatch {
+  id                  String                     @id @default(uuid())
+  batchNumber         String                     @unique @map("batch_number")
+  productId           String                     @map("product_id")
+  status              RetailStockMigrationStatus @default(DRAFT)
+  legacySystemStock   Int                        @map("legacy_system_stock")
+  physicalCount       Int                        @map("physical_count")
+  resolvedQuantity    Int                        @map("resolved_quantity")
+  costSnapshot        Decimal?                   @db.Decimal(12, 2) @map("cost_snapshot")
+  notes               String?
+  idempotencyKey      String?                    @unique @map("idempotency_key")
+  movementCountAtRun  Int                        @map("movement_count_at_run")
+  createdById         String                     @map("created_by_id")
+  confirmedById       String?                    @map("confirmed_by_id")
+  confirmedAt         DateTime?                  @map("confirmed_at")
+  createdAt           DateTime                   @default(now()) @map("created_at")
+  updatedAt           DateTime                   @updatedAt @map("updated_at")
+
+  product   Product                  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdBy UserAccount              @relation("MigrationBatchCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy UserAccount?           @relation("MigrationBatchConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  units     RetailInventoryUnit[]
+  audit     RetailStockMigrationAudit[]
+
+  @@index([productId, status])
+  @@map("retail_stock_migration_batches")
+}
+
+model RetailStockMigrationAudit {
+  id        String   @id @default(uuid())
+  batchId   String   @map("batch_id")
+  action    String
+  summary   String
+  diff      Json?
+  actorId   String   @map("actor_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  batch RetailStockMigrationBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  actor UserAccount               @relation("MigrationAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([batchId, createdAt])
+  @@map("retail_stock_migration_audit")
+}

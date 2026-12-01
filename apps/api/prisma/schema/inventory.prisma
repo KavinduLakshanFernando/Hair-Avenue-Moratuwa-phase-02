@@ -1,0 +1,175 @@
+enum InventoryMovementType {
+  OPENING_STOCK
+  QUICK_STOCK_RECEIVE
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  GRN_RECEIPT
+  RETAIL_SALE
+  SALE_RETURN
+  SUPPLIER_RETURN
+  SALON_CONSUMPTION
+}
+
+enum ProductType {
+  RETAIL
+  SALON_USE
+}
+
+enum InventoryType {
+  RETAIL
+  DAY_TO_DAY
+  COLOR_LAB
+}
+
+enum StockAdjustmentType {
+  INCREASE
+  DECREASE
+  COUNT_RECONCILIATION
+}
+
+model ProductCategory {
+  id           String   @id @default(uuid())
+  categoryCode Int      @unique @map("category_code")
+  name         String   @unique
+  description  String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by_id")
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products  Product[]
+  createdBy UserAccount? @relation("ProductCategoryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([isActive])
+  @@map("product_categories")
+}
+
+model Product {
+  id            String      @id @default(uuid())
+  sku           String      @unique
+  barcode       String?     @unique
+  name          String
+  categoryId        String      @map("category_id")
+  brandId           String?     @map("brand_id")
+  retailProductCode Int?        @unique @map("retail_product_code")
+  variantName       String?     @map("variant_name")
+  productType       ProductType @default(RETAIL) @map("product_type")
+  brand             String?
+  colorCode     String?     @map("color_code")
+  isColorShade  Boolean     @default(false) @map("is_color_shade")
+  description   String?
+  unitOfMeasure String?     @map("unit_of_measure")
+  sellingPrice  Decimal     @db.Decimal(12, 2) @map("selling_price")
+  costPrice     Decimal?    @db.Decimal(12, 2) @map("cost_price")
+  minStockLevel Int         @default(5) @map("min_stock_level")
+  currentStock  Int         @default(0) @map("current_stock")
+  retailStock   Int         @default(0) @map("retail_stock")
+  dayToDayStock Int         @default(0) @map("day_to_day_stock")
+  colorLabStock Int         @default(0) @map("color_lab_stock")
+  isActive      Boolean     @default(true) @map("is_active")
+  createdById   String?     @map("created_by_id")
+  updatedById   String?     @map("updated_by_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  category     ProductCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  retailBrand  RetailBrand?        @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  createdBy    UserAccount?        @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  unitSequence ProductUnitSequence?
+  movements           InventoryMovement[]
+  quickReceiveEntries QuickStockReceiveEntry[]
+  adjustments         StockAdjustment[]
+  consumptions        StockConsumption[]
+  retailUnits           RetailInventoryUnit[]
+  openingStockEntries   OpeningStockEntry[]
+  migrationBatches      RetailStockMigrationBatch[]
+  grnItems              GrnItem[]
+  invoiceProductLines   InvoiceProductLine[]
+  serializationMode     ProductSerializationMode @default(LEGACY_QTY) @map("serialization_mode")
+
+  @@index([categoryId])
+  @@index([productType])
+  @@index([isActive])
+  @@index([currentStock])
+  @@map("products")
+}
+
+model InventoryMovement {
+  id              String                @id @default(uuid())
+  movementNumber  String                @unique @map("movement_number")
+  productId       String                @map("product_id")
+  movementType    InventoryMovementType @map("movement_type")
+  quantity        Int
+  quantityDelta   Int                   @map("quantity_delta")
+  balanceBefore   Int                   @map("balance_before")
+  balanceAfter    Int                   @map("balance_after")
+  sourceType      String                @map("source_type")
+  sourceReference String?               @map("source_reference")
+  inventoryType   InventoryType?        @map("inventory_type")
+  unitCost        Decimal?              @db.Decimal(12, 2) @map("unit_cost")
+  reason          String
+  operatorId      String                @map("operator_id")
+  idempotencyKey  String?               @unique @map("idempotency_key")
+  createdAt       DateTime              @default(now()) @map("created_at")
+
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  operator           UserAccount          @relation("InventoryMovementOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  adjustment         StockAdjustment?
+  openingStockEntry   OpeningStockEntry?
+  quickReceiveEntry   QuickStockReceiveEntry?
+  grnId               String?              @map("grn_id")
+  grn                 GoodsReceivedNote?   @relation(fields: [grnId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@index([grnId])
+  @@index([movementType])
+  @@index([createdAt])
+  @@map("inventory_movements")
+}
+
+model StockAdjustment {
+  id               String              @id @default(uuid())
+  adjustmentNumber String              @unique @map("adjustment_number")
+  productId        String              @map("product_id")
+  type             StockAdjustmentType
+  quantity         Int
+  systemStock      Int                 @map("system_stock")
+  physicalStock    Int?                @map("physical_stock")
+  variance         Int?
+  reason           String
+  notes            String?
+  operatorId       String              @map("operator_id")
+  movementId       String              @unique @map("movement_id")
+  idempotencyKey   String?             @unique @map("idempotency_key")
+  createdAt        DateTime            @default(now()) @map("created_at")
+
+  product  Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  operator UserAccount       @relation("StockAdjustmentOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  movement InventoryMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@index([createdAt])
+  @@map("stock_adjustments")
+}
+
+model StockConsumption {
+  id              String   @id @default(uuid())
+  consumptionNo   String   @unique @map("consumption_no")
+  productId       String   @map("product_id")
+  quantity        Int
+  reason          String?
+  serviceId       String?  @map("service_id")
+  appointmentId   String?  @map("appointment_id")
+  operatorId      String   @map("operator_id")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  product  Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  operator UserAccount @relation("ConsumptionRecordedBy", fields: [operatorId], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@index([createdAt])
+  @@map("stock_consumptions")
+}
+

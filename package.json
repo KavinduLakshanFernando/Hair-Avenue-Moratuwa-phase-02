@@ -1,0 +1,28 @@
+{
+  "name": "hair-avenue",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hair Avenue Salon Management System Monorepo",
+  "scripts": {
+    "dev": "node init && pnpm --parallel run dev",
+    "dev:web": "node init && pnpm --filter web dev",
+    "dev:api": "node init && pnpm --filter api start:dev",
+    "build": "node init && pnpm --recursive run build",
+    "build:web": "node init && pnpm --filter web build",
+    "build:api": "node init && pnpm --filter api build",
+    "lint": "pnpm --recursive run lint",
+    "typecheck": "pnpm --recursive run typecheck",
+    "test": "pnpm --recursive run test",
+    "test:unit": "pnpm --filter web test:unit && pnpm --filter api test",
+    "test:e2e": "pnpm --filter web test:e2e",
+    "prisma:generate": "pnpm --filter api prisma:generate",
+    "prisma:validate": "pnpm --filter api prisma:validate",
+    "prisma:migrate": "pnpm --filter api prisma:migrate",
+    "prisma:seed": "pnpm --filter api prisma:seed",
+    "openapi:generate": "pnpm --filter api openapi:generate",
+    "api:client:generate": "pnpm --filter web api:client:generate"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.0"
+  }
+}
