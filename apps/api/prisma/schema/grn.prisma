@@ -1,0 +1,58 @@
+enum GrnStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+model GoodsReceivedNote {
+  id                    String        @id @default(uuid())
+  grnNumber             String        @unique @map("grn_number")
+  supplierId            String        @map("supplier_id")
+  supplierInvoiceNumber String?       @map("supplier_invoice_number") @db.VarChar(100)
+  receivedDate          DateTime      @default(now()) @map("received_date") @db.Date
+  status                GrnStatus     @default(DRAFT)
+  branchId              String        @default("MAIN") @map("branch_id")
+  totalAmount           Decimal       @default(0) @map("total_amount") @db.Decimal(12, 2)
+  notes                 String?       @db.Text
+  idempotencyKey        String?       @unique @map("idempotency_key")
+  createdById           String        @map("created_by_id")
+  confirmedById         String?       @map("confirmed_by_id")
+  confirmedAt           DateTime?     @map("confirmed_at")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  supplier         Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy        UserAccount           @relation("GrnCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy      UserAccount?          @relation("GrnConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  items            GrnItem[]
+  movements        InventoryMovement[]
+  units            RetailInventoryUnit[]
+  supplierInvoices SupplierInvoice[]
+
+  @@index([supplierId])
+  @@index([status, receivedDate])
+  @@map("goods_received_notes")
+}
+
+model GrnItem {
+  id               String        @id @default(uuid())
+  grnId            String        @map("grn_id")
+  productId        String        @map("product_id")
+  inventoryType    InventoryType @default(RETAIL) @map("inventory_type")
+  quantityReceived Int           @map("quantity_received")
+  unitCost         Decimal       @map("unit_cost") @db.Decimal(12, 2)
+  totalCost        Decimal       @map("total_cost") @db.Decimal(12, 2)
+  batchCode        String?       @map("batch_code") @db.VarChar(50)
+  expiryDate       DateTime?     @map("expiry_date") @db.Date
+  notes            String?       @db.VarChar(255)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  grn     GoodsReceivedNote     @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  product Product               @relation(fields: [productId], references: [id], onDelete: Restrict)
+  units   RetailInventoryUnit[]
+
+  @@index([grnId])
+  @@index([productId])
+  @@map("grn_items")
+}

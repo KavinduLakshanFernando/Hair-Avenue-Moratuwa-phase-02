@@ -1,0 +1,120 @@
+model BankAccount {
+  id                String   @id @default(uuid())
+  accountAlias      String   @map("account_alias")
+  bankName          String   @map("bank_name")
+  accountHolderName String   @map("account_holder_name")
+  accountNumber     String   @map("account_number")
+  branch            String?  @map("branch")
+  currency          String   @default("LKR")
+  isActive          Boolean  @default(true) @map("is_active")
+  notes             String?
+  createdById       String?  @map("created_by_id")
+  updatedById       String?  @map("updated_by_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  sectionAssignments SectionBankAccountAssignment[]
+  settlementTerminals CardTerminal[]                 @relation("SettlementBankAccount")
+  payments            Payment[]
+  voucherSalePayments VoucherSalePayment[]           @relation("VoucherSalePaymentAccount")
+  supplierPayments               SupplierPayment[]
+  cardReconciliationSettlements CardTerminalReconciliation[] @relation("CardReconciliationBankAccount")
+
+  @@index([bankName])
+  @@index([isActive])
+  @@map("bank_accounts")
+}
+
+model CardTerminal {
+  id                      String   @id @default(uuid())
+  terminalCode            String   @unique @map("terminal_code")
+  terminalName            String   @map("terminal_name")
+  provider                String   @map("provider")
+  model                   String?  @map("model")
+  serialNumber            String?  @map("serial_number")
+  tid                     String?  @map("tid")
+  settlementBankAccountId String?  @map("settlement_bank_account_id")
+  isActive                Boolean  @default(true) @map("is_active")
+  notes                   String?
+  createdById             String?  @map("created_by_id")
+  updatedById             String?  @map("updated_by_id")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  settlementBankAccount BankAccount?                    @relation("SettlementBankAccount", fields: [settlementBankAccountId], references: [id], onDelete: SetNull)
+  sectionAssignments    SectionCardTerminalAssignment[]
+  payments                   Payment[]
+  voucherSalePayments        VoucherSalePayment[]          @relation("VoucherSalePaymentTerminal")
+  cardTerminalReconciliations CardTerminalReconciliation[]
+
+  @@index([isActive])
+  @@index([provider])
+  @@map("card_terminals")
+}
+
+model SectionBankAccountAssignment {
+  id            String   @id @default(uuid())
+  sectionId     String   @map("section_id")
+  bankAccountId String   @map("bank_account_id")
+  isDefault     Boolean  @default(false) @map("is_default")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdById   String?  @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  section     Section     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, bankAccountId])
+  @@index([sectionId])
+  @@index([bankAccountId])
+  @@map("section_bank_account_assignments")
+}
+
+model SectionCardTerminalAssignment {
+  id             String   @id @default(uuid())
+  sectionId      String   @map("section_id")
+  cardTerminalId String   @map("card_terminal_id")
+  isDefault      Boolean  @default(false) @map("is_default")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdById    String?  @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  section      Section      @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  cardTerminal CardTerminal @relation(fields: [cardTerminalId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, cardTerminalId])
+  @@index([sectionId])
+  @@index([cardTerminalId])
+  @@map("section_card_terminal_assignments")
+}
+
+model RetailPaymentRoutingSetting {
+  id              String   @id @default(uuid())
+  parentSectionId String   @map("parent_section_id")
+  isActive        Boolean  @default(true) @map("is_active")
+  updatedById     String?  @map("updated_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  parentSection Section @relation(fields: [parentSectionId], references: [id], onDelete: Restrict)
+
+  @@map("retail_payment_routing_settings")
+}
+
+model RetailPaymentRoutingHistory {
+  id                      String   @id @default(uuid())
+  previousParentSectionId String?  @map("previous_parent_section_id")
+  newParentSectionId      String   @map("new_parent_section_id")
+  reason                  String?  @map("reason")
+  changedById             String?  @map("changed_by_id")
+  createdAt               DateTime @default(now()) @map("created_at")
+
+  previousParentSection Section? @relation("PreviousRetailParent", fields: [previousParentSectionId], references: [id], onDelete: SetNull)
+  newParentSection      Section  @relation("NewRetailParent", fields: [newParentSectionId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("retail_payment_routing_history")
+}
+

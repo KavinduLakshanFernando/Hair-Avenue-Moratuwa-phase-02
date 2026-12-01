@@ -1,0 +1,234 @@
+enum VoucherType {
+  PAID
+  FREE
+}
+
+enum VoucherBenefitType {
+  FIXED_AMOUNT
+  PERCENTAGE
+  SERVICE
+}
+
+enum VoucherStatus {
+  PENDING_PAYMENT
+  SCHEDULED
+  ACTIVE
+  REDEEMED
+  EXPIRED
+  CANCELLED
+  BLOCKED
+}
+
+enum VoucherActivationMode {
+  IMMEDIATE
+  SCHEDULED
+}
+
+enum VoucherExpiryPolicy {
+  EXACT_DURATION
+  END_OF_DAY
+}
+
+enum VoucherSalePaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  CANCELLED
+  REJECTED
+}
+
+model Voucher {
+  id                   String                 @id @default(uuid())
+  voucherCode          String                 @unique @map("voucher_code")
+  type                 VoucherType
+  benefitType          VoucherBenefitType     @map("benefit_type")
+  faceValue            Decimal?               @map("face_value") @db.Decimal(12, 2)
+  percentageValue      Decimal?               @map("percentage_value") @db.Decimal(5, 2)
+  serviceId            String?                @map("service_id")
+  status               VoucherStatus          @default(PENDING_PAYMENT)
+  activationMode       VoucherActivationMode  @default(IMMEDIATE) @map("activation_mode")
+
+  purchaserCustomerId  String?                @map("purchaser_customer_id")
+  recipientCustomerId  String?                @map("recipient_customer_id")
+  recipientName        String?                @map("recipient_name")
+  recipientPhone       String?                @map("recipient_phone")
+
+  issuedById           String                 @map("issued_by_id")
+  issuedAt             DateTime               @default(now()) @map("issued_at")
+  validFrom            DateTime               @map("valid_from")
+  expiresAt            DateTime               @map("expires_at")
+
+  issueReason          String?                @map("issue_reason")
+  cancellationReason   String?                @map("cancellation_reason")
+  cancelledAt          DateTime?              @map("cancelled_at")
+  cancelledById        String?                @map("cancelled_by_id")
+
+  blockedAt            DateTime?              @map("blocked_at")
+  blockedById          String?                @map("blocked_by_id")
+  blockedReason        String?                @map("blocked_reason")
+
+  redeemedAt           DateTime?              @map("redeemed_at")
+  redeemedById         String?                @map("redeemed_by_id")
+
+  reissuedFromId       String?                @map("reissued_from_id")
+  idempotencyKey       String?                @unique @map("idempotency_key")
+
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+
+  purchaserCustomer    Customer?              @relation("VoucherPurchaser", fields: [purchaserCustomerId], references: [id], onDelete: Restrict)
+  recipientCustomer    Customer?              @relation("VoucherRecipient", fields: [recipientCustomerId], references: [id], onDelete: Restrict)
+  issuedBy             UserAccount            @relation("VoucherIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+  redeemedBy           UserAccount?           @relation("VoucherRedeemedBy", fields: [redeemedById], references: [id], onDelete: Restrict)
+  cancelledBy          UserAccount?           @relation("VoucherCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  blockedBy            UserAccount?           @relation("VoucherBlockedBy", fields: [blockedById], references: [id], onDelete: Restrict)
+  service              Service?               @relation("VoucherService", fields: [serviceId], references: [id], onDelete: Restrict)
+  reissuedFrom         Voucher?               @relation("VoucherReissueChain", fields: [reissuedFromId], references: [id], onDelete: Restrict)
+  reissuedTo           Voucher[]              @relation("VoucherReissueChain")
+
+  eligibleSections     VoucherEligibleSection[]
+  sales                VoucherSale[]
+  redemptions          VoucherRedemption[]
+  auditEvents          VoucherAuditEvent[]
+
+  @@index([voucherCode])
+  @@index([status])
+  @@index([type])
+  @@index([purchaserCustomerId])
+  @@index([recipientCustomerId])
+  @@index([validFrom])
+  @@index([expiresAt])
+  @@index([issuedAt])
+  @@map("vouchers")
+}
+
+model VoucherEligibleSection {
+  voucherId String @map("voucher_id")
+  sectionId String @map("section_id")
+
+  voucher   Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@id([voucherId, sectionId])
+  @@map("voucher_eligible_sections")
+}
+
+model VoucherSale {
+  id             String               @id @default(uuid())
+  voucherId      String               @map("voucher_id")
+  faceValue      Decimal              @map("face_value") @db.Decimal(12, 2)
+  amountReceived Decimal              @map("amount_received") @db.Decimal(12, 2)
+  currency       String               @default("LKR")
+  notes          String?
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+
+  voucher        Voucher              @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  payments       VoucherSalePayment[]
+
+  @@index([voucherId])
+  @@map("voucher_sales")
+}
+
+model VoucherSalePayment {
+  id                   String                   @id @default(uuid())
+  voucherSaleId        String                   @map("voucher_sale_id")
+  method               PaymentMethod
+  status               VoucherSalePaymentStatus @default(PENDING)
+  amount               Decimal                  @db.Decimal(12, 2)
+  cashTendered         Decimal?                 @map("cash_tendered") @db.Decimal(12, 2)
+  changeReturned       Decimal?                 @map("change_returned") @db.Decimal(12, 2)
+
+  cashDrawerSessionId  String?                  @map("cash_drawer_session_id")
+  cashDrawerMovementId String?                  @map("cash_drawer_movement_id")
+
+  cardTerminalId       String?                  @map("card_terminal_id")
+  cardAuthCode         String?                  @map("card_auth_code")
+  cardLast4            String?                  @map("card_last4")
+  terminalTxnRef       String?                  @map("terminal_txn_ref")
+
+  bankAccountId        String?                  @map("bank_account_id")
+  bankTransferRef      String?                  @map("bank_transfer_ref")
+  bankVerifiedById     String?                  @map("bank_verified_by_id")
+  bankVerifiedAt       DateTime?                @map("bank_verified_at")
+
+  idempotencyKey       String?                  @unique @map("idempotency_key")
+  createdById          String                   @map("created_by_id")
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+
+  voucherSale          VoucherSale              @relation(fields: [voucherSaleId], references: [id], onDelete: Cascade)
+  cashDrawerSession    CashDrawerSession?       @relation("VoucherSalePaymentSession", fields: [cashDrawerSessionId], references: [id], onDelete: Restrict)
+  cashDrawerMovement   CashDrawerMovement?      @relation("VoucherSalePaymentMovement", fields: [cashDrawerMovementId], references: [id], onDelete: Restrict)
+  cardTerminal         CardTerminal?            @relation("VoucherSalePaymentTerminal", fields: [cardTerminalId], references: [id], onDelete: Restrict)
+  bankAccount          BankAccount?             @relation("VoucherSalePaymentAccount", fields: [bankAccountId], references: [id], onDelete: Restrict)
+  createdBy            UserAccount              @relation("VoucherSalePaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  bankVerifiedBy       UserAccount?             @relation("VoucherSalePaymentBankVerifiedBy", fields: [bankVerifiedById], references: [id], onDelete: Restrict)
+
+  @@index([voucherSaleId])
+  @@index([status])
+  @@index([method])
+  @@index([cashDrawerSessionId])
+  @@map("voucher_sale_payments")
+}
+
+model VoucherRedemption {
+  id                 String       @id @default(uuid())
+  voucherId          String       @map("voucher_id")
+  invoiceId          String       @map("invoice_id")
+  sectionId          String       @map("section_id")
+  customerId         String?      @map("customer_id")
+  appliedValue       Decimal      @map("applied_value") @db.Decimal(12, 2)
+  complimentaryValue Decimal?     @map("complimentary_value") @db.Decimal(12, 2)
+  operatorId         String       @map("operator_id")
+  paymentId          String?      @map("payment_id")
+  redeemedAt         DateTime     @default(now()) @map("redeemed_at")
+  reversedAt         DateTime?    @map("reversed_at")
+  reversalReason     String?      @map("reversal_reason")
+  reversedById       String?      @map("reversed_by_id")
+
+  voucher            Voucher      @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  invoice            Invoice      @relation("VoucherRedemptionInvoice", fields: [invoiceId], references: [id], onDelete: Restrict)
+  section            Section      @relation("VoucherRedemptionSection", fields: [sectionId], references: [id], onDelete: Restrict)
+  customer           Customer?    @relation("VoucherRedemptionCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  operator           UserAccount  @relation("VoucherRedemptionOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  reversedBy         UserAccount? @relation("VoucherRedemptionReversedBy", fields: [reversedById], references: [id], onDelete: Restrict)
+
+  @@index([voucherId])
+  @@index([invoiceId])
+  @@index([sectionId])
+  @@index([redeemedAt])
+  @@map("voucher_redemptions")
+}
+
+model VoucherAuditEvent {
+  id        String   @id @default(uuid())
+  voucherId String?  @map("voucher_id")
+  action    String
+  status    String
+  actorId   String?  @map("actor_id")
+  details   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  voucher   Voucher? @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("voucher_audit_events")
+}
+
+model VoucherPolicy {
+  id                          String              @id @default(uuid())
+  defaultValidityDays         Int                 @default(90) @map("default_validity_days")
+  expiringSoonDays            Int                 @default(7) @map("expiring_soon_days")
+  expiryPolicy                VoucherExpiryPolicy @default(EXACT_DURATION) @map("expiry_policy")
+  timezone                    String              @default("Asia/Colombo")
+  requireCustomerVerification Boolean             @default(true) @map("require_customer_verification")
+  allowPromotionStacking      Boolean             @default(false) @map("allow_promotion_stacking")
+  paidMinInvoiceEqualsFace    Boolean             @default(true) @map("paid_min_invoice_equals_face")
+  createdAt                   DateTime            @default(now()) @map("created_at")
+  updatedAt                   DateTime            @updatedAt @map("updated_at")
+
+  @@map("voucher_policies")
+}

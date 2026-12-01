@@ -1,0 +1,9 @@
+model SystemHealthAudit {
+  id        String   @id @default(uuid())
+  status    String
+  message   String?
+  timestamp DateTime @default(now())
+
+  @@map("system_health_audits")
+}
+

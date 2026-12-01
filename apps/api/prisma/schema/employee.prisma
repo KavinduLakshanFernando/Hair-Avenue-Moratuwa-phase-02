@@ -1,0 +1,83 @@
+model Employee {
+  id               String    @id @default(uuid())
+  employeeCode     String    @unique @map("employee_code")
+  memberNo         Int?      @unique @map("member_no")
+  fullName         String    @map("full_name")
+  nameWithInitials String?   @map("name_with_initials")
+  displayName      String?   @map("display_name")
+  nic              String?   @unique @map("nic")
+  phone            String?
+  email            String?
+  address          String?
+  joinDate         DateTime  @default(now()) @map("join_date")
+  exitDate         DateTime? @map("exit_date")
+  designationId    String?   @map("designation_id")
+  isActive         Boolean   @default(true) @map("is_active")
+  notes            String?
+  createdById      String?   @map("created_by_id")
+  updatedById      String?   @map("updated_by_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  designation        EmployeeDesignation?         @relation(fields: [designationId], references: [id])
+  designationHistory EmployeeDesignationHistory[]
+  userAccount         UserAccount?
+  sectionAssignments  EmployeeSectionAssignment[]
+  appointmentServices AppointmentService[]
+  performedInvoiceLines InvoiceLine[]
+
+  @@index([designationId])
+  @@index([isActive])
+  @@map("employees")
+}
+
+model EmployeeSectionAssignment {
+  id           String    @id @default(uuid())
+  employeeId   String    @map("employee_id")
+  sectionId    String    @map("section_id")
+  assignedAt   DateTime  @default(now()) @map("assigned_at")
+  assignedById String?   @map("assigned_by_id")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  section  Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, sectionId])
+  @@index([employeeId])
+  @@index([sectionId])
+  @@map("employee_section_assignments")
+}
+
+model EmployeeDesignation {
+  id                 String   @id @default(uuid())
+  name               String   @unique
+  description        String?
+  canPerformServices Boolean  @default(false) @map("can_perform_services")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  employees          Employee[]
+  historyAsCurrent   EmployeeDesignationHistory[] @relation("CurrentDesignation")
+  historyAsPrevious  EmployeeDesignationHistory[] @relation("PreviousDesignation")
+
+  @@map("employee_designations")
+}
+
+model EmployeeDesignationHistory {
+  id                    String    @id @default(uuid())
+  employeeId            String    @map("employee_id")
+  designationId         String    @map("designation_id")
+  previousDesignationId String?   @map("previous_designation_id")
+  changedById           String?   @map("changed_by_id")
+  reason                String?
+  effectiveDate         DateTime  @default(now()) @map("effective_date")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  employee            Employee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  designation         EmployeeDesignation  @relation("CurrentDesignation", fields: [designationId], references: [id])
+  previousDesignation EmployeeDesignation? @relation("PreviousDesignation", fields: [previousDesignationId], references: [id])
+
+  @@index([employeeId])
+  @@index([designationId])
+  @@map("employee_designation_history")
+}

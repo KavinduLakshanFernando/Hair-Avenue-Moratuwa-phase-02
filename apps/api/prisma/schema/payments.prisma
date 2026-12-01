@@ -1,0 +1,172 @@
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  CANCELLED
+  REJECTED
+}
+
+enum CardTerminalReconciliationStatus {
+  PENDING
+  MATCHED
+  MISMATCH
+  UNDER_REVIEW
+  RESOLVED
+}
+
+model Payment {
+  id                  String        @id @default(uuid())
+  paymentNumber       String        @unique @map("payment_number")
+  invoiceId           String        @map("invoice_id")
+  method              PaymentMethod
+  status              PaymentStatus @default(PENDING)
+  amount              Decimal       @db.Decimal(12, 2)
+  cashTendered        Decimal?      @map("cash_tendered") @db.Decimal(12, 2)
+  changeReturned      Decimal?      @map("change_returned") @db.Decimal(12, 2)
+  currency            String        @default("LKR")
+  cashDrawerSessionId String?       @map("cash_drawer_session_id")
+  cashDrawerMovementId String?      @map("cash_drawer_movement_id")
+  cardTerminalId      String?       @map("card_terminal_id")
+  cardAuthCode        String?       @map("card_auth_code")
+  cardLast4           String?       @map("card_last4")
+  terminalTxnRef      String?       @map("terminal_txn_ref")
+  cardConfirmedAt     DateTime?     @map("card_confirmed_at")
+  cardConfirmedById   String?       @map("card_confirmed_by_id")
+
+  // Bank Transfer fields
+  bankAccountId               String?   @map("bank_account_id")
+  bankTransferRef             String?   @map("bank_transfer_ref")
+  bankTransferDate            DateTime? @map("bank_transfer_date")
+  bankVerifiedById            String?   @map("bank_verified_by_id")
+  bankVerifiedAt              DateTime? @map("bank_verified_at")
+  bankVerifiedAccountChecked  Boolean   @default(false) @map("bank_verified_account_checked")
+  bankRejectionReason         String?   @map("bank_rejection_reason")
+
+  sectionId           String        @map("section_id")
+  idempotencyKey      String?       @unique @map("idempotency_key")
+  notes               String?
+
+  createdById         String        @map("created_by_id")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  invoice             Invoice            @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  cashDrawerSession   CashDrawerSession?  @relation(fields: [cashDrawerSessionId], references: [id], onDelete: Restrict)
+  cashDrawerMovement  CashDrawerMovement? @relation(fields: [cashDrawerMovementId], references: [id], onDelete: Restrict)
+  cardTerminal        CardTerminal?      @relation(fields: [cardTerminalId], references: [id], onDelete: Restrict)
+  bankAccount         BankAccount?       @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  section             Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  createdBy           UserAccount        @relation("PaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  cardConfirmedBy     UserAccount?       @relation("PaymentCardConfirmedBy", fields: [cardConfirmedById], references: [id], onDelete: Restrict)
+  bankVerifiedBy      UserAccount?       @relation("PaymentBankVerifiedBy", fields: [bankVerifiedById], references: [id], onDelete: Restrict)
+  receipt             PaymentReceipt?
+  evidence            BankTransferEvidence?
+  interSectionClearings InterSectionPaymentClearing[]
+
+  @@index([invoiceId])
+  @@index([status])
+  @@index([method])
+  @@index([sectionId])
+  @@index([cashDrawerSessionId])
+  @@index([cardTerminalId])
+  @@index([bankAccountId])
+  @@index([bankTransferRef])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model BankTransferEvidence {
+  id           String   @id @default(uuid())
+  paymentId    String   @unique @map("payment_id")
+  fileName     String   @map("file_name")
+  fileSize     Int      @map("file_size")
+  mimeType     String   @map("mime_type")
+  storagePath  String   @map("storage_path")
+  originalName String   @map("original_name")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  payment    Payment     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  uploadedBy UserAccount @relation("EvidenceUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@map("bank_transfer_evidences")
+}
+
+model ManagerApprovalCredential {
+  id                String    @id @default(uuid())
+  userId            String    @unique @map("user_id")
+  pinHash           String    @map("pin_hash")
+  failedPinAttempts Int       @default(0) @map("failed_pin_attempts")
+  pinLockedUntil    DateTime? @map("pin_locked_until")
+  lastPinChangedAt  DateTime  @default(now()) @map("last_pin_changed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  user UserAccount @relation("UserApprovalCredential", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("manager_approval_credentials")
+}
+
+model PaymentReceipt {
+  id            String   @id @default(uuid())
+  receiptNumber String   @unique @map("receipt_number")
+  paymentId     String   @unique @map("payment_id")
+  invoiceId     String   @map("invoice_id")
+  receiptDate   DateTime @default(now()) @map("receipt_date")
+  receiptData   Json     @map("receipt_data")
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  payment       Payment     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoice       Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdBy     UserAccount @relation("ReceiptCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([receiptDate])
+  @@map("payment_receipts")
+}
+
+model CardTerminalReconciliation {
+  id                       String                           @id @default(uuid())
+  cardTerminalId           String                           @map("card_terminal_id")
+  settlementBankAccountId  String?                          @map("settlement_bank_account_id")
+  cashDrawerSessionId      String?                          @map("cash_drawer_session_id")
+  businessDate             DateTime                         @map("business_date") @db.Date
+  settlementBatchId        String?                          @map("settlement_batch_id")
+  settlementPeriodStart    DateTime?                        @map("settlement_period_start")
+  settlementPeriodEnd      DateTime?                        @map("settlement_period_end")
+  systemGrossAmount        Decimal                          @map("system_gross_amount") @db.Decimal(12, 2)
+  systemRefundAmount       Decimal                          @default(0) @map("system_refund_amount") @db.Decimal(12, 2)
+  systemNetAmount          Decimal                          @map("system_net_amount") @db.Decimal(12, 2)
+  systemTransactionCount   Int                              @map("system_transaction_count")
+  machineBatchAmount       Decimal?                         @map("machine_batch_amount") @db.Decimal(12, 2)
+  machineTransactionCount  Int?                             @map("machine_transaction_count")
+  differenceAmount         Decimal                          @map("difference_amount") @db.Decimal(12, 2)
+  status                   CardTerminalReconciliationStatus @default(PENDING)
+  evidenceRef              String?                          @map("evidence_ref")
+  notes                    String?
+  enteredById              String                           @map("entered_by_id")
+  reviewedById             String?                          @map("reviewed_by_id")
+  reviewedAt               DateTime?                        @map("reviewed_at")
+  reviewNotes              String?                          @map("review_notes")
+  createdAt                DateTime                         @default(now()) @map("created_at")
+  updatedAt                DateTime                         @updatedAt @map("updated_at")
+
+  cardTerminal            CardTerminal        @relation(fields: [cardTerminalId], references: [id], onDelete: Restrict)
+  settlementBankAccount   BankAccount?        @relation("CardReconciliationBankAccount", fields: [settlementBankAccountId], references: [id], onDelete: SetNull)
+  cashDrawerSession       CashDrawerSession?  @relation(fields: [cashDrawerSessionId], references: [id], onDelete: SetNull)
+  enteredBy               UserAccount         @relation("CardReconciliationEnteredBy", fields: [enteredById], references: [id], onDelete: Restrict)
+  reviewedBy              UserAccount?        @relation("CardReconciliationReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([cardTerminalId, businessDate])
+  @@index([cashDrawerSessionId])
+  @@index([status])
+  @@map("card_terminal_reconciliations")
+}
+

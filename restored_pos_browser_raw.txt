@@ -1,0 +1,55 @@
+Created At: 2026-11-17T14:38:12+05:30
+Completed At: 2026-11-17T14:38:12+05:30
+Created At: 2026-11-17T14:38:12+05:30
+Completed At: 2026-11-17T14:38:12+05:30
+Showing lines 1-50 of 53
+1: import * as fs from 'fs';
+2: import * as readline from 'readline';
+3: 
+4: function cleanLines(raw: string): string {
+5:   const lines = raw.split('\n');
+6:   const codeLines: string[] = [];
+7:   for (const l of lines) {
+8:     const match = l.match(/^\d+:\s?(.*)$/);
+9:     if (match) {
+10:       codeLines.push(match[1]);
+11:     }
+12:   }
+13:   return codeLines.join('\n');
+14: }
+15: 
+16: async function main() {
+17:   const f = 'C:/Users/kavin/.gemini/antigravity/brain/89568511-30d3-49c2-8fb9-4fd09d789c9b/.system_generated/logs/transcript_full.jsonl';
+18:   const fileStream = fs.createReadStream(f);
+19:   const rl = readline.createInterface({ input: fileStream, crlfDelay: Infinity });
+20: 
+21:   let fullCartBlocks: { [k: string]: string } = {};
+22: 
+23:   for await (const line of rl) {
+24:     if (line.includes('POSCart.tsx') && line.includes('Showing lines ')) {
+25:       const parsed = JSON.parse(line);
+26:       const m = parsed.content.match(/Showing lines (\d+)-(\d+) of (\d+)/);
+27:       if (m) {
+28:         fullCartBlocks[`${m[1]}-${m[2]}`] = parsed.content;
+29:       }
+30:     }
+31:   }
+32: 
+33:   console.log('Cart blocks found:', Object.keys(fullCartBlocks));
+34:   fs.writeFileSync('cart_blocks.json', JSON.stringify(fullCartBlocks, null, 2));
+35: 
+36:   // Also clean restored_pos_page_raw.txt and write to apps/web/src/features/pos/pages/POSPage.tsx
+37:   if (fs.existsSync('restored_pos_page_raw.txt')) {
+38:     const raw = fs.readFileSync('restored_pos_page_raw.txt', 'utf8');
+39:     const cleaned = cleanLines(raw);
+40:     fs.writeFileSync(require('path').resolve(__dirname, '../../../apps/web/src/features/pos/pages/POSPage.tsx'), cleaned, 'utf8');
+41:     console.log('Successfully restored POSPage.tsx!');
+42:   }
+43: 
+44:   // Also clean restored_pos_browser_raw.txt and write to apps/web/src/features/pos/components/POSCatalogBrowser.tsx
+45:   if (fs.existsSync('restored_pos_browser_raw.txt')) {
+46:     const raw = fs.readFileSync('restored_pos_browser_raw.txt', 'utf8');
+47:     const cleaned = cleanLines(raw);
+48:     fs.writeFileSync(require('path').resolve(__dirname, '../../../apps/web/src/features/pos/components/POSCatalogBrowser.tsx'), cleaned, 'utf8');
+49:     console.log('Successfully restored POSCatalogBrowser.tsx!');
+50:   }

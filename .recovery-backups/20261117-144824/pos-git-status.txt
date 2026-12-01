@@ -1,0 +1,4 @@
+﻿ M apps/web/src/features/pos/components/POSCart.tsx
+ M apps/web/src/features/pos/components/POSCatalogBrowser.tsx
+ M apps/web/src/features/pos/pages/POSPage.tsx
+?? apps/web/src/features/pos/components/POSBillingModal.tsx

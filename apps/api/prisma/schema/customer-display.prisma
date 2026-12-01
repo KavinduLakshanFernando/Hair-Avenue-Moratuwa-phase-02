@@ -1,0 +1,104 @@
+enum CustomerDisplayEntryStatus {
+  PENDING
+  ACKNOWLEDGED
+  PROCESSED
+  REJECTED
+  EXPIRED
+}
+
+model CustomerDisplayDevice {
+  id              String   @id @default(uuid())
+  counterId       String   @unique @map("counter_id")
+  counterName     String   @map("counter_name")
+  branchId        String   @default("MAIN") @map("branch_id")
+  deviceTokenHash String   @map("device_token_hash")
+  deviceLabel     String?  @map("device_label")
+  pairedAt        DateTime @default(now()) @map("paired_at")
+  lastSeenAt      DateTime @default(now()) @map("last_seen_at")
+  isActive        Boolean  @default(true) @map("is_active")
+
+  phoneEntries   CustomerDisplayPhoneEntry[]
+  counterEvents  CustomerDisplayCounterEvent[]
+
+  @@index([branchId, counterId])
+  @@map("customer_display_devices")
+}
+
+enum CustomerDisplayEventStatus {
+  PENDING
+  DELIVERED
+  EXPIRED
+}
+
+enum CustomerDisplayEventType {
+  CUSTOMER_IDENTIFIED
+  CUSTOMER_REGISTERED
+}
+
+model CustomerDisplayCounterEvent {
+  id          String                       @id @default(uuid())
+  eventId     String                       @unique @map("event_id")
+  deviceId    String                       @map("device_id")
+  counterId   String                       @map("counter_id")
+  branchId    String                       @default("MAIN") @map("branch_id")
+  eventType   CustomerDisplayEventType     @map("event_type")
+  customerId  String                       @map("customer_id")
+  payload     Json
+  status      CustomerDisplayEventStatus   @default(PENDING)
+  expiresAt   DateTime                     @map("expires_at")
+  deliveredAt DateTime?                    @map("delivered_at")
+  createdAt   DateTime                     @default(now()) @map("created_at")
+
+  device CustomerDisplayDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([counterId, branchId, status, createdAt])
+  @@index([deviceId, createdAt])
+  @@map("customer_display_counter_events")
+}
+
+model CustomerDisplayPairingCode {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  counterId   String    @map("counter_id")
+  counterName String    @map("counter_name")
+  branchId    String    @default("MAIN") @map("branch_id")
+  operatorId  String    @map("operator_id")
+  expiresAt   DateTime  @map("expires_at")
+  usedAt      DateTime? @map("used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([counterId])
+  @@map("customer_display_pairing_codes")
+}
+
+model CustomerDisplayPhoneEntry {
+  id              String                     @id @default(uuid())
+  requestId       String                     @unique @map("request_id")
+  deviceId        String                     @map("device_id")
+  counterId       String                     @map("counter_id")
+  branchId        String                     @default("MAIN") @map("branch_id")
+  rawPhoneNumber  String                     @map("raw_phone_number")
+  normalizedPhone String?                    @map("normalized_phone")
+  status          CustomerDisplayEntryStatus @default(PENDING)
+  resultStatus    String?                    @map("result_status")
+  expiresAt       DateTime                   @map("expires_at")
+  processedAt     DateTime?                  @map("processed_at")
+  createdAt       DateTime                   @default(now()) @map("created_at")
+
+  device CustomerDisplayDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([counterId, status, createdAt])
+  @@index([deviceId, status])
+  @@map("customer_display_phone_entries")
+}
+
+model CustomerDisplayCashierSession {
+  id         String   @id @default(uuid())
+  counterId  String   @map("counter_id")
+  branchId   String   @default("MAIN") @map("branch_id")
+  operatorId String   @map("operator_id")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  @@unique([counterId, branchId])
+  @@map("customer_display_cashier_sessions")
+}

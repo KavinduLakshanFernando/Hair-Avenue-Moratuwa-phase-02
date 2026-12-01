@@ -1,0 +1,136 @@
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+
+enum InvoicePaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
+model Invoice {
+  id                String               @id @default(uuid())
+  invoiceNumber     String               @unique @map("invoice_number")
+  customerId        String?              @map("customer_id")
+  status            InvoiceStatus        @default(DRAFT)
+  paymentStatus     InvoicePaymentStatus @default(UNPAID) @map("payment_status")
+  currency          String               @default("LKR")
+  subtotal          Decimal              @default(0.00) @db.Decimal(12, 2)
+  discountAmount    Decimal              @default(0.00) @map("discount_amount") @db.Decimal(12, 2)
+  taxAmount         Decimal              @default(0.00) @map("tax_amount") @db.Decimal(12, 2)
+  totalAmount       Decimal              @default(0.00) @map("total_amount") @db.Decimal(12, 2)
+  paidAmount        Decimal              @default(0.00) @map("paid_amount") @db.Decimal(12, 2)
+  outstandingAmount Decimal              @default(0.00) @map("outstanding_amount") @db.Decimal(12, 2)
+  notes             String?
+  voidReason        String?              @map("void_reason")
+  appointmentId     String?              @map("appointment_id")
+  /** POS context (default payment receiving section) — Gents/Ladies combined billing */
+  billingSectionId  String?              @map("billing_section_id")
+
+  createdById       String               @map("created_by_id")
+  issuedById        String?              @map("issued_by_id")
+  voidedById        String?              @map("voided_by_id")
+
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  issuedAt          DateTime?            @map("issued_at")
+  voidedAt          DateTime?            @map("voided_at")
+
+  customer          Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  appointment       Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  billingSection    Section?             @relation("InvoiceBillingSection", fields: [billingSectionId], references: [id], onDelete: SetNull)
+  createdBy         UserAccount          @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  issuedBy          UserAccount?         @relation("InvoiceIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+  voidedBy          UserAccount?         @relation("InvoiceVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  lines             InvoiceLine[]
+  productLines      InvoiceProductLine[]
+  history           InvoiceHistory[]
+  payments          Payment[]
+  receipts          PaymentReceipt[]
+  interSectionClearings InterSectionPaymentClearing[]
+  voucherRedemptions VoucherRedemption[] @relation("VoucherRedemptionInvoice")
+  reservedRetailUnits RetailInventoryUnit[] @relation("RetailUnitReservation")
+
+  @@index([customerId])
+  @@index([billingSectionId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([appointmentId])
+  @@index([createdAt])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id                   String      @id @default(uuid())
+  invoiceId            String      @map("invoice_id")
+  serviceId            String      @map("service_id")
+  sectionId            String      @map("section_id")
+  performerId          String      @map("performer_id")
+  serviceCode          String      @map("service_code")
+  serviceName          String      @map("service_name")
+  unitPrice            Decimal     @map("unit_price") @db.Decimal(12, 2)
+  quantity             Int         @default(1)
+  lineTotal            Decimal     @map("line_total") @db.Decimal(12, 2)
+  appointmentServiceId String?     @map("appointment_service_id")
+  sequenceOrder        Int         @default(1) @map("sequence_order")
+  notes                String?
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  invoice              Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  service              Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  section              Section     @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  performer            Employee    @relation(fields: [performerId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([serviceId])
+  @@index([sectionId])
+  @@index([performerId])
+  @@map("invoice_lines")
+}
+
+/// Retail SKU lines on a combined salon POS invoice (legacy qty or serialized unit).
+model InvoiceProductLine {
+  id                    String   @id @default(uuid())
+  invoiceId             String   @map("invoice_id")
+  productId             String   @map("product_id")
+  retailInventoryUnitId String?  @unique @map("retail_inventory_unit_id")
+  productSku            String   @map("product_sku")
+  productName           String   @map("product_name")
+  unitBarcode           String?  @map("unit_barcode")
+  unitPrice             Decimal  @map("unit_price") @db.Decimal(12, 2)
+  purchaseCostSnapshot  Decimal? @map("purchase_cost_snapshot") @db.Decimal(12, 2)
+  quantity              Int      @default(1)
+  lineTotal             Decimal  @map("line_total") @db.Decimal(12, 2)
+  sequenceOrder         Int      @default(1) @map("sequence_order")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  invoice            Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  retailInventoryUnit RetailInventoryUnit? @relation(fields: [retailInventoryUnitId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([productId])
+  @@map("invoice_product_lines")
+}
+
+model InvoiceHistory {
+  id            String   @id @default(uuid())
+  invoiceId     String   @map("invoice_id")
+  action        String
+  changeSummary String   @map("change_summary")
+  diff          Json?
+  actorId       String?  @map("actor_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([createdAt])
+  @@map("invoice_history")
+}
+

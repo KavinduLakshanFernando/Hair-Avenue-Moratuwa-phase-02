@@ -1,0 +1,20 @@
+/// Global retail brand master (D-029 barcode segment).
+model RetailBrand {
+  id          String   @id @default(uuid())
+  brandCode   Int      @unique @map("brand_code")
+  name        String   @unique
+  description String?
+  logoUrl     String?  @map("logo_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by_id")
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products  Product[]
+  createdBy UserAccount? @relation("RetailBrandCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy UserAccount? @relation("RetailBrandUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive])
+  @@map("retail_brands")
+}

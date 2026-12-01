@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 315 25% 98%; /* #FBF7FA Page background */
+    --foreground: 293 21% 14%; /* #281B2A Primary text */
+    --card: 0 0% 100%;
+    --card-foreground: 293 21% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 293 21% 14%;
+    --border: 312 24% 89%; /* #EBDDE8 Light border */
+    --input: 312 24% 89%;
+    --ring: 325 56% 28%; /* #70204F Primary plum */
+    --primary: 325 56% 28%; /* #70204F Primary plum */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 320 40% 94%; /* #F6EAF2 Blush pink */
+    --secondary-foreground: 293 21% 14%;
+    --muted: 320 40% 94%;
+    --muted-foreground: 284 8% 51%; /* #85778A Muted text */
+    --accent: 320 40% 94%;
+    --accent-foreground: 325 56% 28%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+  }
+
+  .dark {
+    --background: 290 28% 7%; /* #120A14 Dark viewport */
+    --foreground: 320 20% 96%; /* #FAF2F7 Pearl light text */
+    --card: 290 25% 10%; /* #1B111E Dark card */
+    --card-foreground: 320 20% 96%;
+    --popover: 290 25% 10%;
+    --popover-foreground: 320 20% 96%;
+    --border: 290 20% 20%; /* #3D2444 Border */
+    --input: 290 20% 20%;
+    --ring: 325 60% 50%; /* #B83282 Plum accent */
+    --primary: 325 56% 45%; /* #9C2C6E Plum button */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 290 22% 16%; /* #291A2D Elevated pill/badge */
+    --secondary-foreground: 320 20% 96%;
+    --muted: 290 22% 16%;
+    --muted-foreground: 300 10% 65%; /* #A895A5 */
+    --accent: 290 22% 18%;
+    --accent-foreground: 325 60% 70%;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+  }
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: #FBF7FA;
+  color: #281B2A;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark body {
+  background-color: #120A14;
+  color: #FAF2F7;
+}
+
+/* Custom Scrollbars in Blush & Plum */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FBF7FA;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #120A14;
+}
+::-webkit-scrollbar-thumb {
+  background: #EBDDE8;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #3D2444;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #70204F;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #9C2C6E;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  html,
+  body,
+  body[data-scroll-locked],
+  body[style*="overflow: hidden"] {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    position: static !important;
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When a modal dialog is being printed, hide main app root so it takes zero space */
+  body:has(.invoice-print-dialog) #root,
+  body:has(.voucher-print-dialog) #root,
+  body:has(.reconciliation-print-dialog) #root,
+  body:has(.cash-drawer-close-print-dialog) #root,
+  body:has([role="dialog"]) #root {
+    display: none !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .printable-area,
+  .printable-area *,
+  .thermal-invoice-slip,
+  .thermal-invoice-slip *,
+  .reconciliation-printable-statement,
+  .reconciliation-printable-statement * {
+    visibility: visible !important;
+  }
+
+  .thermal-invoice-slip {
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 1mm !important;
+  }
+
+  .invoice-print-overlay,
+  .invoice-print-dialog,
+  .voucher-print-overlay,
+  .voucher-print-dialog,
+  .reconciliation-print-overlay,
+  .reconciliation-print-dialog,
+  .cash-drawer-close-print-overlay,
+  .cash-drawer-close-print-dialog,
+  [role="dialog"],
+  [data-radix-portal],
+  [data-radix-portal] > div,
+  [data-radix-portal] > div > div {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    animation: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Full-width document statements & audit reconciliation reports */
+  .reconciliation-printable-statement,
+  .reconciliation-print-dialog .printable-area,
+  .reconciliation-print-dialog {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Standard POS receipt printables (Thermal Slips) */
+  .invoice-print-dialog:not(.reconciliation-print-dialog) .printable-area,
+  .voucher-print-dialog:not(.reconciliation-print-dialog) .printable-area {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    background: white !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Fallback position for general standalone printable-area */
+  .printable-area {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    background: white !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
